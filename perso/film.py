@@ -217,5 +217,5 @@ def main():
         if phase(f/FPS)!=phase(t0): raise SystemExit('une seule partie par calcul : 0-220, 220-366, 366-960')
         n=f'{a[0]}/{f:04d}.png'
         if os.path.exists(n): continue
-        z=time.time(); t=f/FPS; oublie(); decor(t); corps(t); corps_fleche(t); cles(f); S.frame_set(f); S.render.filepath=n; bpy.ops.render.render(write_still=True); print('FILM',f,round(t,2),'s',round(time.time()-z,1),flush=True)
+        z=time.time(); t=f/FPS; oublie(); decor(t); phase(t) and corps(t); corps_fleche(t); cles(f); S.frame_set(f); S.render.filepath=n; bpy.ops.render.render(write_still=True); print('FILM',f,round(t,2),'s',round(time.time()-z,1),flush=True)
 if __name__=='__main__': main()
