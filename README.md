@@ -32,3 +32,8 @@ Les `.blend` intermédiaires ne sont pas dans le dépôt : `chaine.sh` ne peut d
 ## Crédits
 
 Main : scan Artec 3D, licence CC BY 3.0 (`mains_scan/LICENCE_main_Artec_CC-BY-3.0.txt`), modifié (squelette et pose). Volumes de départ du personnage : Hunyuan3D.
+
+## Matières réelles
+
+`perso/film.py` pose par défaut de vraies matières (pierre, herbe, bois, cuir, laine, métal, ciel) grâce à `perso/matieres.py`. Pour la version blanche sans texture : `ARGILE=1 blender -b scene.blend -P film.py -- …`. `scene.blend` n'est jamais modifiée.
+Les photos de `perso/textures/` et le ciel viennent de [Poly Haven](https://polyhaven.com), licence CC0. Images d'exemple dans `perso/rendus_reels/`.

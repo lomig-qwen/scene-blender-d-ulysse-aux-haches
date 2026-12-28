@@ -1,6 +1,7 @@
 """Film d'Ulysse. blender -b scene.blend -P film.py -- <dossier> <largeur> <ech.> <images: 0-960:2 ou 10,20,30>   (ne sauvegarde jamais la scene)"""
 exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/outils.py').read())
-import os,time
+import os,time,re
+REEL=not os.environ.get('ARGILE')      # matieres reelles ; ARGILE=1 : version blanche
 from mathutils import Matrix,Quaternion
 a=sys.argv[sys.argv.index('--')+1:]; FPS=24; DUR=40.; c=S.camera; O=bpy.data.objects
 def lots(s):
@@ -86,6 +87,7 @@ def debut_corps():
 def rot(u,v):
     u=u/np.linalg.norm(u); v=v/np.linalg.norm(v); w=np.cross(u,v); k=u@v; X=np.array([[0,-w[2],w[1]],[w[2],0,-w[0]],[-w[1],w[0],0]]); return np.eye(3)+X+X@X/(1+k)
 exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/geste.py').read()); exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/doigts.py').read())
+if REEL: exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/matieres.py').read())
 TH=math.radians(15.5)
 def plie_arc(P,th):
     s_=np.sign(P[:,2]-1.59); h=np.clip(abs(P[:,2]-1.59)-.10,0,None); an=th*np.clip(h/.55,0,1.15); x=P[:,0]-.75; co,si=np.cos(an),np.sin(an); Q=P.copy(); Q[:,0]=.75+x*co+h*si; q=h>0; Q[q,2]=1.59+s_[q]*(.10+h[q]*co[q]-x[q]*si[q]); return Q
@@ -156,6 +158,7 @@ def ciel():
             else: L.new(v,n.inputs[i])
         return n.outputs[0]
     uu=ma('FRACT',ma('DIVIDE',ma('ARCTAN2',se.outputs[1],se.outputs[0]),2*math.pi)); vv=ma('DIVIDE',ma('ADD',ma('ARCSINE',se.outputs[2]),math.radians(2)),math.radians(62)); cb=N.new('ShaderNodeCombineXYZ'); L.new(uu,cb.inputs[0]); L.new(vv,cb.inputs[1]); ti=N.new('ShaderNodeTexImage'); ti.image=im; ti.extension='EXTEND'; L.new(cb.outputs[0],ti.inputs[0]); L.new(ti.outputs[0],b2.inputs[0]); L.new(lp.outputs['Is Camera Ray'],mx.inputs[0]); L.new(BG.outputs[0],mx.inputs[1]); L.new(b2.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],ou.inputs[0])
+EXPO=(.05,1.05) if REEL else (-.38,.85)
 def phase(t): return 0 if t<T_SEAM else 1 if t<T_INT else 2
 def decor(t):
     ph=phase(t)
@@ -166,9 +169,9 @@ def decor(t):
             if o.name in CACHE: continue
             o.hide_render=ph==0 and (not o.name.startswith(LEGER) or o.name=='T_murs_blocs') or (ph<2 and o.name=='sol')
         for o,sg in VAN: o.hide_render=False
-        sol.hide_render=ph==2; BG.inputs['Strength'].default_value=0 if ph==2 else .17; S.view_settings.look='AgX - Medium High Contrast' if ph==0 else 'AgX - High Contrast'; S.cycles.diffuse_bounces=2 if ph==0 else 1; S.cycles.debug_use_compact_bvh=ph<2
+        sol.hide_render=ph==2; BG.inputs['Strength'].default_value=0 if ph==2 else CIEL_ECL if REEL else .17; REEL and ciel_vu(ph); S.view_settings.look='AgX - Medium High Contrast' if REEL or ph==0 else 'AgX - High Contrast'; S.cycles.diffuse_bounces=2 if REEL or ph==0 else 1; S.cycles.debug_use_compact_bvh=ph<2
     for e in EC: (e[0] if isinstance(e,tuple) else e).hide_render=t<t_imp
-    k=dx_(t,9.6,13.6); S.view_settings.exposure=-.38*(1-k)+.85*k-(.10 if t>=T_CUT else 0); O['T_lum_15'].hide_render=t>=T_CUT      # impact : la torche de gauche seule, a contre-jour
+    k=dx_(t,9.6,13.6); S.view_settings.exposure=(EXPO[0]*(1-k)+EXPO[1]*k)-(.10 if t>=T_CUT else 0); O['T_lum_15'].hide_render=t>=T_CUT      # impact : la torche de gauche seule, a contre-jour
 def allege(ph):
     """une seule partie du film par calcul : tout ce qu'elle ne montre pas quitte la memoire"""
     gard={o.name for o in [c,sol]+FL+ARC+[q for q,_ in CORDE]+CORPS+[q for q,_ in VAN]+[e[0] if isinstance(e,tuple) else e for e in EC]}; n=0
@@ -180,12 +183,19 @@ def allege(ph):
             if o in EXT: EXT.remove(o)
             if o in INT0: INT0.remove(o)
             bpy.data.objects.remove(o); n+=1
+    if ph==1:      # entree : la camera ne fait qu'avancer vers -X ; ce qui est au-dessus ou deja derriere elle ne sert plus
+        cx=cam(IM[0]/FPS)[0][0]; S.render.use_simplify=True; S.cycles.texture_limit_render='1024'
+        for o in list(EXT):
+            if o.type!='MESH' or o.name in gard: continue
+            b=[(o.matrix_world@V(q)).x for q in o.bound_box]; k=o.name
+            if k.startswith(('E_toit','E_acro','E_fig','E_bouclier')) or k.startswith(('E_col_','E_aba_')) and max(b)<2 or cx<19 and not k.startswith(('E_col_','E_murs','E_porte')) or cx<19 and k.startswith('E_col_') and max(b)<18: EXT.remove(o); bpy.data.objects.remove(o); n+=1
     bpy.data.orphans_purge(do_recursive=True); print('FILM allege',n,flush=True)
 def prepare():
     global CACHE; avant={o.name for o in S.objects if not o.hide_render}
-    debut_corps(); debut_geste(); carte_armure(); debut_doigts(); CORPS.extend((MT,PT)); INT0.append(O['gousset_d']); portes(); eclats(); CACHE={n for n in avant if O[n].hide_render}; ciel()
+    debut_corps(); debut_geste(); carte_armure(); debut_doigts(); CORPS.extend((MT,PT)); INT0.append(O['gousset_d']); portes(); eclats(); CACHE={n for n in avant if O[n].hide_render}; (ciel_reel if REEL else ciel)()
+    if REEL: habille()
     INT0.extend(o for o in ARC+[q for q,_ in CORDE]+FL if o not in INT0)
-    e=math.radians(13.5); z=math.radians(25); s=V((math.cos(e)*math.cos(z),math.cos(e)*math.sin(z),math.sin(e))); sol.rotation_euler=(-s).to_track_quat('-Z','Y').to_euler(); sol.data.energy=6.; sol.data.color=(1,1,1)
+    e=math.radians(13.5); z=math.radians(25); s=V((math.cos(e)*math.cos(z),math.cos(e)*math.sin(z),math.sin(e))); sol.rotation_euler=(-s).to_track_quat('-Z','Y').to_euler(); sol.data.energy=6.; sol.data.color=(1,.86,.68) if REEL else (1,1,1)
     # cles : camera, fleche, portes, eclats (flou de mouvement)
     c.rotation_mode='QUATERNION'; c.data.type='PERSP'; c.data.clip_start=.01; c.data.clip_end=30000; S.frame_start=0; S.frame_end=int(DUR*FPS); S.render.fps=FPS
     for e_ in EC[:-1]: e_[0].rotation_mode='QUATERNION'

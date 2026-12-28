@@ -6,7 +6,7 @@
 log*.txt
 *.npy
 __pycache__/
-/perso/film/brouillon/
+/perso/film/brouillon*/
 /perso/film/*.mp4
 /perso/inspection/
 # secrets
