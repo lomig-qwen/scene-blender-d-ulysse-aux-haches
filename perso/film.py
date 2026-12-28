@@ -13,7 +13,7 @@ IM=lots(a[3]); clip=lambda x,a_=0.,b_=1.:min(b_,max(a_,x)); dx_=lambda t,a_,b_:f
 # ---------- chronologie (secondes)
 T_SEAM=219.5/24; T_PORTE=(11.9,14.6); T_INT=365.5/24; T_BANDE=(17.9,21.5); T_LACHE=28.4; T_RAL=34.4; T_CUT=35.0; T_FIN=40.
 # ---------- camera : position, cible, focale, ouverture (0 = tout net)
-K=[(0.,(96,-46,20),(20,-190,2),26,0),(3.0,(90,-42,16.5),(-60,-110,4),26,0),(6.2,(66,-17,7.0),(8,-1,4.6),27,0),(9.2,(34.5,-1.6,2.3),(12,-.1,2.6),27,0),(11.4,(22.6,-.25,1.9),(6,-.1,1.75),26,0),(13.4,(15.2,-1.15,1.85),(2,-.3,1.6),27,0),(16.0,(6.4,-1.75,1.72),(.3,-.1,1.5),30,0),(18.6,(2.35,-1.72,1.62),(.22,-.06,1.50),33,5.6),(20.6,(1.0,-1.95,1.62),(.18,-.08,1.52),33,5.6),(22.2,(-.55,-1.30,1.74),(.45,-.10,1.56),30,5.6),(23.6,(-.315,-.235,1.675),(.9,-.10,1.588),25,8),(25.6,(-.300,-.230,1.672),(.9,-.10,1.588),25,8),(28.0,(-1.05,-1.05,2.62),(.75,-.12,1.50),28,5.6),(29.4,(-.75,-1.10,2.42),(.95,-.12,1.53),30,5.6)]
+K=[(0.,(96,-46,20),(20,-190,2),26,0),(3.0,(90,-42,16.5),(-60,-110,4),26,0),(6.2,(66,-17,7.0),(8,-1,4.6),27,0),(9.2,(34.5,-1.6,2.3),(12,-.1,2.6),27,0),(11.4,(22.6,-.25,1.9),(6,-.1,1.75),26,0),(13.4,(15.2,-1.15,1.85),(2,-.3,1.6),27,0),(16.0,(6.4,-1.75,1.72),(.3,-.1,1.5),30,0),(18.6,(2.35,-1.72,1.62),(.22,-.06,1.50),33,5.6),(20.6,(1.0,-1.95,1.62),(.18,-.08,1.52),33,5.6),(22.2,(-.55,-1.30,1.74),(.45,-.10,1.56),30,5.6),(23.6,(-.315,-.235,1.675),(.9,-.10,1.588),25,8),(25.6,(-.300,-.230,1.672),(.9,-.10,1.588),25,8),(28.0,(-.62,-1.42,2.22),(.22,-.12,1.55),30,5.6),(29.3,(-.42,-1.36,2.08),(.30,-.12,1.56),32,5.6)]
 XS=[1.55+.92*i for i in range(12)]; XN0=-.055; XB=.615; XDEB=.31; VF=55.; WA=VF/(XB-XN0); TA=math.pi/2/WA; YA,ZA=-.100,1.590; XP=20.245; Y_IMP,Z_IMP=-.205,1.545
 XD=XS[-1]+.1      # derniere hache : apres, la fleche devie et tombe un peu
 TP2=TA+(XS[1]+.16-XB)/VF
@@ -85,7 +85,7 @@ def debut_corps():
         B0.append((P,W))
 def rot(u,v):
     u=u/np.linalg.norm(u); v=v/np.linalg.norm(v); w=np.cross(u,v); k=u@v; X=np.array([[0,-w[2],w[1]],[w[2],0,-w[0]],[-w[1],w[0],0]]); return np.eye(3)+X+X@X/(1+k)
-exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/geste.py').read())
+exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/geste.py').read()); exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/doigts.py').read())
 TH=math.radians(15.5)
 def plie_arc(P,th):
     s_=np.sign(P[:,2]-1.59); h=np.clip(abs(P[:,2]-1.59)-.10,0,None); an=th*np.clip(h/.55,0,1.15); x=P[:,0]-.75; co,si=np.cos(an),np.sin(an); Q=P.copy(); Q[:,0]=.75+x*co+h*si; q=h>0; Q[q,2]=1.59+s_[q]*(.10+h[q]*co[q]-x[q]*si[q]); return Q
@@ -101,7 +101,7 @@ def corps(t):
     for (o,k),(P,_) in zip(CORDE,C0):
         if k==2: pose_(o,P+n1-n0); continue
         e0=n0+np.array((0,0,.026*(1-2*k))); e1=n1+np.array((0,0,.026*(1-2*k))); d=t0[k]-e0; u=np.clip((P-e0)@d/(d@d),0,1)[:,None]; pose_(o,P-(e0+d*u)+e1+(t1[k]-e1)*u)
-    rec=0 if not libre else 1-math.exp(-tp*16); geste(clip((x-XN0)/(XDEB-XN0)),np.array((x-XN0-.10*rec,-.045*rec,.006*rec)))
+    rec=0 if not libre else 1-math.exp(-tp*16); dep=np.array((x-XN0-.10*rec,-.045*rec,.006*rec)); geste(clip((x-XN0)/(XDEB-XN0)),dep); main_ouverte(tp,dep)
 def corps_fleche(t):
     x,y,z,inc=fleche(t); tp=tphys(t) if t<T_CUT else 9.; s0=np.linspace(0,1,2); amp=0.; amp2=0.; sp=0.
     if t<T_CUT and tp>0: amp=.025*math.exp(-tp*7)*math.sin(2*math.pi*62*tp)*min(1,tp/.004); amp2=.0035*math.exp(-tp*18)*math.sin(2*math.pi*150*tp); sp=2*math.pi*11*max(0,tp-TA)
@@ -183,7 +183,7 @@ def allege(ph):
     bpy.data.orphans_purge(do_recursive=True); print('FILM allege',n,flush=True)
 def prepare():
     global CACHE; avant={o.name for o in S.objects if not o.hide_render}
-    debut_corps(); debut_geste(); carte_armure(); INT0.append(O['gousset_d']); portes(); eclats(); CACHE={n for n in avant if O[n].hide_render}; ciel()
+    debut_corps(); debut_geste(); carte_armure(); debut_doigts(); CORPS.extend((MT,PT)); INT0.append(O['gousset_d']); portes(); eclats(); CACHE={n for n in avant if O[n].hide_render}; ciel()
     INT0.extend(o for o in ARC+[q for q,_ in CORDE]+FL if o not in INT0)
     e=math.radians(13.5); z=math.radians(25); s=V((math.cos(e)*math.cos(z),math.cos(e)*math.sin(z),math.sin(e))); sol.rotation_euler=(-s).to_track_quat('-Z','Y').to_euler(); sol.data.energy=6.; sol.data.color=(1,1,1)
     # cles : camera, fleche, portes, eclats (flou de mouvement)

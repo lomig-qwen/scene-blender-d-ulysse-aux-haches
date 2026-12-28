@@ -5,7 +5,7 @@ Rendu « argile blanche » sous Blender 5.3 (Cycles) : Ulysse bande son arc deva
 | Dossier | Contenu |
 |---|---|
 | `perso/scene.blend` | la scène complète (Git LFS, environ 1 Go) |
-| `perso/film.py`, `perso/geste.py` | le film et le geste du tir (buste, épaule, coude, collision avec l'armure) |
+| `perso/film.py`, `perso/geste.py`, `perso/doigts.py` | le film, le geste du tir (buste, épaule, coude, collision avec l'armure) et la main qui s'ouvre |
 | `perso/film.sh`, `perso/montage.sh`, `perso/son.py` | calcul de toutes les images, montage, bande-son provisoire |
 | `perso/chaine.sh` et les scripts `c*.py`, `temple.py`, `exterieur.py`, `paysage.py`… | construction de la scène, étape par étape |
 | `perso/essais/` | contrôles du geste et des contacts bras/armure |
