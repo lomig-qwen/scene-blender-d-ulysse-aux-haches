@@ -1,0 +1,16 @@
+# sorties de calcul et etapes intermediaires
+*.blend
+*.blend1
+!/perso/scene.blend
+*.log
+log*.txt
+*.npy
+__pycache__/
+/perso/film/brouillon/
+/perso/film/*.mp4
+/perso/inspection/
+# secrets
+.env
+.env.*
+*.key
+*.pem
