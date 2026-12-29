@@ -65,6 +65,10 @@ def matiere(nom,base,tex,ech,gain=1.,sat=1.,metal=0.,rug=(.6,1.),grain=.25,creux
         li=[l.from_socket for l in f.L if l.to_node==b and l.to_socket.name=='Normal']; bu=f.n('Bump'); bu.inputs['Strength'].default_value=grain; bu.inputs['Distance'].default_value=creux; f.met(bu.inputs['Height'],d)
         if li: f.met(bu.inputs['Normal'],li[0])
         f.met(b.inputs['Normal'],bu.outputs[0])
+    if peau:      # pores et brillance irreguliere
+        vo=f.n('TexVoronoi',P0); vo.inputs['Scale'].default_value=620; bu=f.n('Bump'); bu.inputs['Strength'].default_value=.35; bu.inputs['Distance'].default_value=.0006; li=[l.from_socket for l in f.L if l.to_node==b and l.to_socket.name=='Normal']; f.met(bu.inputs['Height'],f.m('ADD',f.rampe(vo.outputs['Distance'],.0,.45),f.m('MULTIPLY',f.bruit(P0,170,5),1.2)))
+        if li: f.met(bu.inputs['Normal'],li[0])
+        f.met(b.inputs['Normal'],bu.outputs[0]); f.met(b.inputs['Roughness'],f.m('ADD',ro,f.rampe(f.bruit(P0,240,4),.35,.65,-.10,.12))); f.met(b.inputs['Base Color'],f.fois(C,f.rampe(f.bruit(P0,60,6),.3,.7,.86,1.14)))
     if peau: b.inputs['Subsurface Weight'].default_value=.12; b.inputs['Subsurface Radius'].default_value=(1.,.35,.2); b.inputs['Subsurface Scale'].default_value=.006
     for n in f.N:
         if n.type=='EMISSION': n.inputs['Color'].default_value=(.52,.66,.86,1)      # brume d'air
@@ -96,8 +100,8 @@ def palette():
     M('caillou','sol','rock_08',2.,1.,rug=(.8,1.),repos=False,te=5)
     # temple : calcaire dore
     ca=dict(rug=(.62,.92),grain=.35,creux=.004,repos=False)
-    M('pierre_int','T_pierre','rock_boulder_dry',.45,(1.22,1.20,1.12),sat=.7,te=.8,tache=.18,ilot=.08,**ca)
-    M('mur_int','T_pierre_mur','rock_boulder_dry',.40,(1.18,1.14,1.04),sat=.7,te=.6,tache=.18,ilot=.13,**ca)
+    M('pierre_int','T_pierre','rock_boulder_dry',.45,(.96,.93,.89),sat=.55,te=.8,tache=.18,ilot=.08,**ca)
+    M('mur_int','T_pierre_mur','rock_boulder_dry',.40,(.88,.85,.81),sat=.55,te=.6,tache=.18,ilot=.13,**ca)
     M('pierre_ext','E_pierre','rock_boulder_dry',.40,(1.42,1.36,1.22),sat=.75,te=.5,tache=.18,ilot=.08,**ca)
     M('sculpt_ext','E_sculpt','rock_boulder_dry',.7,(1.5,1.46,1.34),sat=.6,te=.8,tache=.15,**ca)
     M('tuile','E_tuile','sandstone_cracks',.8,(.62,.50,.50),rug=(.8,1.),grain=.4,creux=.004,repos=False,ilot=.28,te=1.2)
@@ -114,9 +118,11 @@ def palette():
     M('ecorce','EP_ecorce','bark_brown_02',.8,(1.4,1.35,1.5),sat=.5,rug=(.9,1.),grain=.6,creux=.02,repos=False)
     for n,c_ in dict(olivier=(.150,.185,.090),cypres=(.028,.050,.018),buisson=(.085,.105,.038),touffe=(.205,.215,.070)).items(): M('f_'+n,'EP_plante',None,1.,c_,rug=(.6,.9),repos=False,hasard=.32,tache=.3,te=3.)
     M('eclat','argile','rough_wood',4.,(2.9,2.1,1.35),rug=(.7,.95),grain=.3,creux=.001,te=12)
-    ra=next(n for n in bpy.data.materials['T_flamme'].node_tree.nodes if n.type=='VALTORGB').color_ramp.elements; ra[0].color=(1.,.60,.20,1); ra[-1].color=(1.,.22,.03,1)
+    f=Fil(bpy.data.materials['T_flamme'].node_tree); em=next(n for n in f.N if n.type=='EMISSION'); hz=f.n('SeparateXYZ',f.n('TexCoord').outputs['Generated']).outputs[2]; bo=f.n('LayerWeight',.35).outputs['Facing']      # coeur jaune en bas, pointe et bords rouge orange
+    k=f.rampe(f.m('ADD',f.m('MULTIPLY',hz,.8),f.m('MULTIPLY',bo,.55)),.15,1.05); f.met(em.inputs['Color'],f.mele(k,(1.,.50,.045,1),(1.,.17,.004,1))); f.met(em.inputs['Strength'],f.rampe(k,0.,1.,2.1,.75))
     for o in S.objects:
-        if o.type=='LIGHT' and o.name.startswith('T_lum'): o.data.color=(1.,.78,.55)
+        if o.type=='LIGHT' and o.name.startswith('T_lum'):      # une flamme n'est pas un point : on adoucit la lumiere tout pres d'elle, sinon la colonne derriere brule
+            o.data.color=(1.,.74,.48); f=Fil(o.data.node_tree); e=next(n for n in f.N if n.type=='EMISSION'); q=f.n('LightFalloff'); q.inputs['Strength'].default_value=e.inputs['Strength'].default_value; q.inputs['Smooth'].default_value=.9; f.met(e.inputs['Strength'],q.outputs['Quadratic'])
 OBJ=dict(arc_bois='arc',bague='bronze',tige='bronze',laurier='bronze',ligature='corde',corde_toron='corde',poignee_cuir='cuir',lacet='cuir',pointe='acier',penne_fl='plume',l='fut',tete='visage',gravures='bronze',dos='cuir',cape='laine',drape_epaule='laine',bras_g='cuir',bras_d='cuir',bourrelets_brassards='cuir',peau_g='peau',peau_d='peau',poignet_g='peau',poignet_d='peau',main_arc='peau',main_corde='peau',main_tir='peau',main_poignet='peau',torse_dessous='lin',bord_carquois='bronze',fleches_carquois='fut',semelle_g='cuir',semelle_d='cuir',pied_g='peau',pied_d='peau',sandale_g='cuir',sandale_d='cuir',brides_cheville='cuir',haut_jambe_g='peau',haut_jambe_d='peau',tunique='lin',lanieres_avant='cuir',dos_lin='lin',baudrier_dos='cuir_clair',bordures_cuirasse='bronze',manche_d='lin',manche_g='lin',gousset_d='lin',attache_d='cuir',attache_g='cuir',empiecement='lin',carquois='cuir',gravures_carquois='bronze',cheveux='cheveux',chevelure_fond='cheveux',crane='peau',bandeau='cuir_clair',gorge='peau',lisere_ceinture='bronze',encolure='lin',conque='peau',sous_menton='cheveux',
     terre='terre',sol='terre',b='caillou',T_terre='terre',T_dalles='pierre_int',T_autel='pierre_int',T_murs='mur_int',T_murs_blocs='mur_int',T_plafond='mur_int',T_porte='mur_int',T_vantaux='porte',T_porte_clous='ferrure',T_boucliers='bouclier',T_brasero='bouclier',T_flambeau_fer='fer_noir',T_flambeau_bois='torche',E_toit='tuile',E_acroteres='sculpt_ext',E_fig='sculpt_ext',E_bouclier='sculpt_ext',EP_terrain_pres='herbe',EP_terrain_loin='lointain',EP_montagnes='lointain',EP_mer='mer',EP_rocher='roche',EP_caillou='roche')
 FIXE=('T_','E_','EP_','croix','sol','terre')

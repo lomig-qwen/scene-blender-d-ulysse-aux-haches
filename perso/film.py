@@ -1,9 +1,9 @@
-"""Film d'Ulysse. blender -b scene.blend -P film.py -- <dossier> <largeur> <ech.> <images: 0-960:2 ou 10,20,30>   (ne sauvegarde jamais la scene)"""
+"""Film d'Ulysse. blender -b scene.blend -P film.py -- <dossier> <largeur> <ech.> <images: 0-924:2 ou 10,20,30>   (ne sauvegarde jamais la scene)"""
 exec(open('/home/user/scene-blender-d-ulysse-aux-haches/perso/outils.py').read())
 import os,time,re
 REEL=not os.environ.get('ARGILE')      # matieres reelles ; ARGILE=1 : version blanche
 from mathutils import Matrix,Quaternion
-a=sys.argv[sys.argv.index('--')+1:]; FPS=24; DUR=40.; c=S.camera; O=bpy.data.objects
+a=sys.argv[sys.argv.index('--')+1:]; FPS=24; DUR=38.5; c=S.camera; O=bpy.data.objects
 def lots(s):
     L=[]
     for q in s.split(','):
@@ -12,7 +12,7 @@ def lots(s):
     return L
 IM=lots(a[3]); clip=lambda x,a_=0.,b_=1.:min(b_,max(a_,x)); dx_=lambda t,a_,b_:float(ss((t-a_)/(b_-a_)))
 # ---------- chronologie (secondes)
-T_SEAM=219.5/24; T_PORTE=(11.9,14.6); T_INT=365.5/24; T_BANDE=(17.9,21.5); T_LACHE=28.4; T_RAL=34.4; T_CUT=35.0; T_FIN=40.
+T_SEAM=219.5/24; T_PORTE=(11.9,14.6); T_INT=365.5/24; T_BANDE=(17.9,21.5); T_LACHE=28.4; T_RAL=34.4; T_CUT=35.0; T_FIN=38.5
 # ---------- camera : position, cible, focale, ouverture (0 = tout net)
 K=[(0.,(96,-46,20),(20,-190,2),26,0),(3.0,(90,-42,16.5),(-60,-110,4),26,0),(6.2,(66,-17,7.0),(8,-1,4.6),27,0),(9.2,(34.5,-1.6,2.3),(12,-.1,2.6),27,0),(11.4,(22.6,-.25,1.9),(6,-.1,1.75),26,0),(13.4,(15.2,-1.15,1.85),(2,-.3,1.6),27,0),(16.0,(6.4,-1.75,1.72),(.3,-.1,1.5),30,0),(18.6,(2.35,-1.72,1.62),(.22,-.06,1.50),33,5.6),(20.6,(1.0,-1.95,1.62),(.18,-.08,1.52),33,5.6),(22.2,(-.55,-1.30,1.74),(.45,-.10,1.56),30,5.6),(23.6,(-.315,-.235,1.675),(.9,-.10,1.588),25,8),(25.6,(-.300,-.230,1.672),(.9,-.10,1.588),25,8),(28.0,(-.62,-1.42,2.22),(.22,-.12,1.55),30,5.6),(29.3,(-.42,-1.36,2.08),(.30,-.12,1.56),32,5.6)]
 XS=[1.55+.92*i for i in range(12)]; XN0=-.055; XB=.615; XDEB=.31; VF=55.; WA=VF/(XB-XN0); TA=math.pi/2/WA; YA,ZA=-.100,1.590; XP=20.245; Y_IMP,Z_IMP=-.205,1.545
@@ -38,7 +38,7 @@ def xn(t):       # encoche tenue par la main
 for t,dp,dt,f in((30.6,(-.55,-1.05,.42),(.62,0,-.03),32),(32.2,(-.05,-1.08,.10),(.60,0,0),34),(33.6,(.00,-1.10,.06),(.62,0,0),34),(34.4,(-.35,-1.02,.16),(.95,0,.0),31)):
     x=fleche(t)[0]; K.append((t,(x+dp[0],YA+dp[1],ZA+dp[2]),(x+dt[0],YA+dt[1],ZA+dt[2]),f,5.6))
 xf=K[-1][1]; K.append((T_CUT-.001,(xf[0]+.45,xf[1]+.10,xf[2]+.14),(9.5,YA,ZA-.02),29,5.6))
-K2=[(T_CUT,(19.02,-1.62,1.63),(19.86,-.20,1.545),33,5.6),(T_FIN,(19.30,-1.26,1.60),(19.96,-.20,1.545),35,4.)]
+K2=[(T_CUT,(19.02,-1.62,1.63),(19.86,-.20,1.545),33,5.6),(T_FIN,(19.10,-1.50,1.615),(19.84,-.20,1.545),33.5,4.)]
 def pchip(k,Y,t):
     k=np.asarray(k,float); Y=np.asarray(Y,float); t=clip(t,k[0],k[-1]); h=np.diff(k)[:,None]; d=np.diff(Y,axis=0)/h; m=np.zeros_like(Y)
     for i in range(1,len(k)-1):
@@ -107,7 +107,7 @@ def corps(t):
 def corps_fleche(t):
     x,y,z,inc=fleche(t); tp=tphys(t) if t<T_CUT else 9.; s0=np.linspace(0,1,2); amp=0.; amp2=0.; sp=0.
     if t<T_CUT and tp>0: amp=.025*math.exp(-tp*7)*math.sin(2*math.pi*62*tp)*min(1,tp/.004); amp2=.0035*math.exp(-tp*18)*math.sin(2*math.pi*150*tp); sp=2*math.pi*11*max(0,tp-TA)
-    if t>=T_CUT: q=t-t_imp; sp=1.1; amp=.004*math.sin(q*400) if q<0 else 0; vb=0 if q<0 else .021*math.exp(-q*2.6)*math.sin(q*2*math.pi*17)
+    if t>=T_CUT: q=t-t_imp; sp=1.1; amp=.004*math.sin(q*400) if q<0 else 0; vb=0 if q<0 else .030*math.exp(-q*1.5)*math.sin(q*2*math.pi*17)
     co,si=math.cos(sp),math.sin(sp)
     for o,P in zip(FL,F0):
         s_=(P[:,0])/TIP; Q=P.copy(); Q[:,1]=P[:,1]*co-P[:,2]*si; Q[:,2]=P[:,1]*si+P[:,2]*co
@@ -158,7 +158,7 @@ def ciel():
             else: L.new(v,n.inputs[i])
         return n.outputs[0]
     uu=ma('FRACT',ma('DIVIDE',ma('ARCTAN2',se.outputs[1],se.outputs[0]),2*math.pi)); vv=ma('DIVIDE',ma('ADD',ma('ARCSINE',se.outputs[2]),math.radians(2)),math.radians(62)); cb=N.new('ShaderNodeCombineXYZ'); L.new(uu,cb.inputs[0]); L.new(vv,cb.inputs[1]); ti=N.new('ShaderNodeTexImage'); ti.image=im; ti.extension='EXTEND'; L.new(cb.outputs[0],ti.inputs[0]); L.new(ti.outputs[0],b2.inputs[0]); L.new(lp.outputs['Is Camera Ray'],mx.inputs[0]); L.new(BG.outputs[0],mx.inputs[1]); L.new(b2.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],ou.inputs[0])
-EXPO=(.05,1.05) if REEL else (-.38,.85)
+EXPO=(.05,1.25) if REEL else (-.38,.85)
 def phase(t): return 0 if t<T_SEAM else 1 if t<T_INT else 2
 def decor(t):
     ph=phase(t)
@@ -171,12 +171,22 @@ def decor(t):
         for o,sg in VAN: o.hide_render=False
         sol.hide_render=ph==2; BG.inputs['Strength'].default_value=0 if ph==2 else CIEL_ECL if REEL else .17; REEL and ciel_vu(ph); S.view_settings.look='AgX - Medium High Contrast' if REEL or ph==0 else 'AgX - High Contrast'; S.cycles.diffuse_bounces=2 if REEL or ph==0 else 1; S.cycles.debug_use_compact_bvh=ph<2
     for e in EC: (e[0] if isinstance(e,tuple) else e).hide_render=t<t_imp
-    k=dx_(t,9.6,13.6); S.view_settings.exposure=(EXPO[0]*(1-k)+EXPO[1]*k)-(.10 if t>=T_CUT else 0); O['T_lum_15'].hide_render=t>=T_CUT      # impact : la torche de gauche seule, a contre-jour
+    k=dx_(t,9.6,13.6); S.view_settings.exposure=(EXPO[0]*(1-k)+EXPO[1]*k)-(.10 if t>=T_CUT else 0); O['T_lum_15'].hide_render=t>=T_CUT; REEL and feu(t); sol.data.energy=6.*(2**-k*(1-dx_(t,10.7,12.0)) if REEL else 1)      # impact : la torche de gauche seule, a contre-jour
+def feu(t):
+    """torches vivantes : la lumiere tremble, les flammes ondulent (chacune a son rythme)"""
+    for o,e0 in FEU:
+        i=int(o.name.rsplit('_',1)[1]) if o.name[-1].isdigit() else 16; b=i*2.399
+        if o.type=='LIGHT': o.data.energy=e0*(1+.07*math.sin(t*9.1+b)+.05*math.sin(t*15.7+2*b)+.03*math.sin(t*27+3*b))
+def flammes(f,cle):
+    for o,_ in FEU:
+        if o.type=='LIGHT': continue
+        i=int(o.name.rsplit('_',1)[1]) if o.name[-1].isdigit() else 16; b=i*2.399
+        for F in(f-1,f,f+1): t=F/FPS; o.rotation_euler=(.10*math.sin(t*5.3+b)+.06*math.sin(t*11.9+2*b),.10*math.sin(t*6.1+3*b)+.05*math.sin(t*13.1+b),b+t*.9); o.scale=(1+.06*math.sin(t*10.3+b),1+.06*math.sin(t*8.7+2*b),1+.13*math.sin(t*7.9+b)+.08*math.sin(t*17.3+2*b)); cle(o,'rotation_euler',F); cle(o,'scale',F)
 def allege(ph):
     """une seule partie du film par calcul : tout ce qu'elle ne montre pas quitte la memoire"""
     gard={o.name for o in [c,sol]+FL+ARC+[q for q,_ in CORDE]+CORPS+[q for q,_ in VAN]+[e[0] if isinstance(e,tuple) else e for e in EC]}; n=0
     proto={p.name for o in S.objects for m in o.modifiers if m.type=='NODES' for i in m.node_group.nodes for q in i.inputs if q.type=='OBJECT' and q.default_value for p in [q.default_value]}
-    proto|={ps.settings.instance_object.name for o in S.objects for ps in o.particle_systems if ps.settings.instance_object}
+    FEU[:]=[q for q in FEU if q[0].type=='LIGHT' or not q[0].hide_render]; proto|={ps.settings.instance_object.name for o in S.objects for ps in o.particle_systems if ps.settings.instance_object}
     for o in list(S.objects):
         if o.name in gard or o.type!='MESH' and o.type!='CURVE' or (ph<2 and o.name in proto) or o.instance_type!='NONE' and ph==0 or ph==0 and o.name.startswith('EP_'): continue
         if o.hide_render: 
@@ -193,7 +203,8 @@ def allege(ph):
 def prepare():
     global CACHE; avant={o.name for o in S.objects if not o.hide_render}
     debut_corps(); debut_geste(); carte_armure(); debut_doigts(); CORPS.extend((MT,PT)); INT0.append(O['gousset_d']); portes(); eclats(); CACHE={n for n in avant if O[n].hide_render}; (ciel_reel if REEL else ciel)()
-    if REEL: habille()
+    global FEU; FEU=[]
+    if REEL: habille(); FEU=[(o,o.data.energy if o.type=='LIGHT' else 0) for o in S.objects if o.name.startswith(('T_lum','T_flamme')) and not (o.type=='LIGHT' and o.hide_render) or o.name=='T_feu_autel']
     INT0.extend(o for o in ARC+[q for q,_ in CORDE]+FL if o not in INT0)
     e=math.radians(13.5); z=math.radians(25); s=V((math.cos(e)*math.cos(z),math.cos(e)*math.sin(z),math.sin(e))); sol.rotation_euler=(-s).to_track_quat('-Z','Y').to_euler(); sol.data.energy=6.; sol.data.color=(1,.86,.68) if REEL else (1,1,1)
     # cles : camera, fleche, portes, eclats (flou de mouvement)
@@ -213,18 +224,22 @@ def cles(f):
         if t>=T_CUT:
             for e in EC[:-1]:
                 q=pos_eclat(e,tt) or (V(e[1]),Quaternion()); e[0].location,e[0].rotation_quaternion=q; cle(e[0],'location',F); cle(e[0],'rotation_quaternion',F)
-    p,g,l,fs=cam(t); c.data.lens=l; c.data.dof.use_dof=fs>0
+    flammes(f,cle); p,g,l,fs=cam(t); c.data.lens=l; c.data.dof.use_dof=fs>0
     if fs:
         c.data.dof.aperture_fstop=fs; c.data.dof.focus_object=None; x=fleche(t)[0]
         c.data.dof.focus_distance=(g-p).length if not 22.2<t<27.5 else (V((XN0,YA,ZA))-p).length*(1+2.2*dx_(t,24.,25.4)*(1-dx_(t,25.6,27.4)))
 def oublie():
-    for o in [c]+FL+[q for q,_ in VAN]+[e[0] for e in EC[:-1]]: o.animation_data_clear()
+    for o in [c]+[q for q,_ in FEU if q.type!='LIGHT']+FL+[q for q,_ in VAN]+[e[0] for e in EC[:-1]]: o.animation_data_clear()
 def main():
     W=int(a[1]); S.render.engine='CYCLES'; S.cycles.samples=int(a[2]); S.cycles.use_denoising=True; S.cycles.diffuse_bounces=2; S.render.resolution_x=W; S.render.resolution_y=int(round(W/2.39/2)*2); S.render.resolution_percentage=100; S.render.use_persistent_data=True; S.render.use_motion_blur=True; S.render.motion_blur_shutter=.5; S.view_settings.look='AgX - Medium High Contrast'; S.render.image_settings.file_format='PNG'; os.makedirs(a[0],exist_ok=True)
+    if os.environ.get('GPU'):      # carte graphique (Kaggle)
+        pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type=os.environ['GPU']; pr.get_devices()
+        for d in pr.devices: d.use=d.type==os.environ['GPU']
+        S.cycles.device='GPU'; S.cycles.denoising_use_gpu=True; print('FILM carte',[d.name for d in pr.devices if d.use],flush=True)
     z=time.time(); prepare(); print('FILM pret',round(time.time()-z,1),flush=True)
     t0=IM[0]/FPS; decor(t0); allege(phase(t0))
     for f in IM:
-        if phase(f/FPS)!=phase(t0): raise SystemExit('une seule partie par calcul : 0-220, 220-366, 366-960')
+        if phase(f/FPS)!=phase(t0): raise SystemExit('une seule partie par calcul : 0-220, 220-366, 366-924')
         n=f'{a[0]}/{f:04d}.png'
         if os.path.exists(n): continue
         z=time.time(); t=f/FPS; oublie(); decor(t); phase(t) and corps(t); corps_fleche(t); cles(f); S.frame_set(f); S.render.filepath=n; bpy.ops.render.render(write_still=True); print('FILM',f,round(t,2),'s',round(time.time()-z,1),flush=True)
